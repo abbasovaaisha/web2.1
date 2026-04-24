@@ -64,19 +64,15 @@
         <section>
             <h3>5. Создание веб-страницы и публикация через Git</h3>
 
-            <h4>5.1. Клонирование репозитория (по HTTPS)</h4>
+
+              <h4>5.1. Состояние репозитория на GitHub</h4>
             <div class="screenshot">
-                 <img src="screenshots/ARTEM.png" alt="git clone SSH">
-                <p>На сервере выполняется клонирование репозитория <code>https://github.com/abbasovaaisha/web2.1.git</code>. Репозиторий содержит файлы лабораторной работы.</p>
+                <img src="screenshots/PPP.png" alt="GitHub repo">
+                <p>Скриншот веб-интерфейса репозитория <code>web2.1</code>. Видны папка <code>screenshots</code>, файлы <code>index.html</code> и <code>style.css</code>, а также последний коммит "Add files via upload".</p>
             </div>
 
-            <h4>5.2. Размещение файлов в каталоге www</h4>
-            <div class="screenshot">
-                <img src="screenshots/2.png" alt="mkdir and cp">
-                <p>Создаётся целевой каталог <code>~/www/hw1</code>, затем все файлы из клонированного репозитория копируются в него. Проверка командой <code>ls</code> показывает наличие <code>index.html</code>, <code>screenshots</code> и <code>style.css</code>.</p>
-            </div>
-
-            <h4>5.3. Настройка SSH-ключа для доступа к GitHub</h4>
+            
+ <h4>5.2. Настройка SSH-ключа для доступа к GitHub</h4>
             <div class="screenshot">
                 <img src="screenshots/5.1.png" alt="mkdir .ssh">
                 <p>Создание каталога <code>~/.ssh</code> и установка прав <code>700</code> для безопасного хранения ключей.</p>
@@ -90,18 +86,24 @@
                 <p>Просмотр содержимого публичного ключа. Этот ключ необходимо добавить в настройках GitHub (Settings → SSH and GPG keys).</p>
             </div>
 
-
-            <h4>5.4. Обновление репозитория на сервере</h4>
+            
+            <h4>5.3. Клонирование репозитория SSH</h4>
             <div class="screenshot">
-                <img src="screenshots/5.5.png" alt="git pull">
-                <p>После добавления новых скриншотов в локальный репозиторий и пуша на GitHub, на сервере выполняется <code>git pull</code> для получения обновлений. Видно, что добавились файлы <code>1.png</code>, <code>2.png</code>, <code>3.png</code>, <code>4.png</code>, <code>5.1.png</code>, <code>5.2.png</code>, <code>5.3.png</code>, <code>5.png</code>, <code>ARTEM.png</code>, <code>PPP.png</code>. Затем изменения копируются в <code>~/www/hw1</code> командой <code>cp</code>.</p>
+                 <img src="screenshots/ARTEM.png" alt="git clone SSH">
+                <p>На сервере выполняется клонирование репозитория <code>https://github.com/abbasovaaisha/web2.1.git</code>. Репозиторий содержит файлы лабораторной работы.</p>
             </div>
 
-            <h4>5.5. Состояние репозитория на GitHub</h4>
+            <h4>5.4. Размещение файлов в каталоге www</h4>
             <div class="screenshot">
-                <img src="screenshots/PPP.png" alt="GitHub repo">
-                <p>Скриншот веб-интерфейса репозитория <code>web2.1</code>. Видны папка <code>screenshots</code>, файлы <code>index.html</code> и <code>style.css</code>, а также последний коммит "Add files via upload".</p>
+                <img src="screenshots/2.png" alt="mkdir and cp">
+                <p>Создаётся целевой каталог <code>~/www/hw1</code>, затем все файлы из клонированного репозитория копируются в него. Проверка командой <code>ls</code> показывает наличие <code>index.html</code>, <code>screenshots</code> и <code>style.css</code>.</p>
             </div>
+
+           
+
+          
+
+          
             <h3>6. Копирование файлов через SFTP</h3>
             <div class="screenshot">
                 <img src="screenshots/3.png" alt="FileZilla подключение">
