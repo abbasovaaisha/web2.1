@@ -1,129 +1,552 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Лабораторная работа №1</title>
-    <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Симплекс-метод с искусственным базисом</title>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <div class="container">
-        <h1>Лабораторная работа №1</h1>
-        <section>
-            <h3>1. Подключение к учебному серверу по SSH</h3>
-            <div class="screenshot">
-                <img src="screenshots/aweb0.png" alt="Настройка PuTTY">
-                <p>Настройка подключения к серверу kubsu-dev.ru через PuTTY: указан хост <code>kubsu-dev.ru</code>, порт <strong>58528</strong> (нестандартный, вместо 22), тип соединения SSH.</p>
-            </div>
-            <div class="screenshot">
-                <img src="screenshots/aweb1.png" alt="Успешное подключение">
-                <p>Успешное подключение к серверу под логином <code>u82462</code>. Отображается приглашение командной строки Ubuntu 24.04.2 LTS. Пользователь зашёл в систему, информация о загрузке, IP-адрес в локальной сети 192.168.199.8.</p>
-            </div>
-        </section>
 
-        <section>
-            <h3>2. Определение IP-адреса kubsu.ru с помощью ping</h3>
-            <div class="screenshot">
-                <img src="screenshots/aweb2.png" alt="ping kubsu.ru">
-                <p>Команда <code>ping -c 4 kubsu.ru</code> показывает, что IP-адрес сервера — <strong>185.13.84.92</strong>. Среднее время отклика 1.056 мс, потерь пакетов нет.</p>
-            </div>
-        </section>
+  <!-- Декоративные градиентные пятна на фоне -->
+  <div class="bg-blob bg-blob-1"></div>
+  <div class="bg-blob bg-blob-2"></div>
 
-        <section>
-            <h3>3. Получение A и MX записей доменов (nslookup)</h3>
-            <div class="screenshot">
-                <img src="screenshots/aweb3.png" alt="nslookup A kubsu.ru">
-                <p>Команда <code>nslookup -type=A kubsu.ru</code> . A-запись домена kubsu.ru указывает на IP <strong>185.13.84.92</strong>.</p>
-            </div>
-            <div class="screenshot">
-                <img src="screenshots/aweb4.png" alt="nslookup MX kubsu.ru">
-                <p>MX-записи домена kubsu.ru: приоритет <strong>10</strong> → <code>mx2.kubannet.ru</code>, приоритет <strong>20</strong> → <code>mx.kubannet.ru</code>, приоритет <strong>50</strong> → <code>mx.kubsu.ru</code>.</p>
-            </div>
-            <div class="screenshot">
-                <img src="screenshots/aweb5.png" alt="nslookup A kubsu-dev.ru">
-                <p>A-запись домена kubsu-dev.ru: IP-адрес <strong>212.192.134.135</strong>.</p>
-            </div>
-            <div class="screenshot">
-                <img src="screenshots/aweb6.png" alt="nslookup MX kubsu-dev.ru">
-                <p>Запрос MX-записей для kubsu-dev.ru не дал ответа (MX-записи отсутствуют). В ответе показана информация об авторитативной зоне (origin <code>ns1.nameself.com</code>, mail addr <code>support.regtime.net</code>).</p>
-            </div>
-        </section>
+  <div class="app">
 
-        <section>
-            <h3>4. Дата регистрации доменов (whois)</h3>
-            <div class="screenshot">
-                <img src="screenshots/aweb7.png" alt="whois kubsu.ru">
-                <p>Данные whois для домена kubsu.ru: дата регистрации <strong>1998-03-28</strong>, оплачен до <strong>2026-04-30</strong>, регистратор RU-CENTER-RU.</p>
-            </div>
-            <div class="screenshot">
-                <img src="screenshots/aweb8.png" alt="whois kubsu-dev.ru">
-                <p>Домен kubsu-dev.ru зарегистрирован <strong>2020-02-12</strong>, оплачен до <strong>2027-02-12</strong>, регистратор WEBNAMES-RU.</p>
-            </div>
-        </section>
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-dot"></div>
+        <h1>Симплекс-метод <span class="brand-accent">· M-method</span></h1>
+      </div>
 
-        <section>
-            <h3>5. Создание веб-страницы и публикация через Git</h3>
+      <nav class="tabs">
+        <button class="tab tab-active" data-tab="solver">Решение</button>
+        <button class="tab" data-tab="theory">Теория</button>
+      </nav>
+    </header>
 
+    <!-- ============================================================
+         ВКЛАДКА 1: РЕШЕНИЕ
+         ============================================================ -->
+    <div class="tab-content" id="tab-solver">
 
-              <h4>5.1. Состояние репозитория на GitHub</h4>
-            <div class="screenshot">
-                <img src="screenshots/PPP.png" alt="GitHub repo">
-                <p>Скриншот веб-интерфейса репозитория <code>web2.1</code>. Видны папка <code>screenshots</code>, файлы <code>index.html</code> и <code>style.css</code>, а также последний коммит "Add files via upload".</p>
-            </div>
+      <section class="panel panel-inline">
+        <div class="inline-field">
+          <label>n</label>
+          <input type="number" id="numVars" value="3" min="1" max="15">
+        </div>
+        <div class="inline-field">
+          <label>m</label>
+          <input type="number" id="numCons" value="3" min="1" max="15">
+        </div>
+        <div class="inline-field">
+          <label>режим</label>
+          <select id="opType">
+            <option value="max">max</option>
+            <option value="min">min</option>
+          </select>
+        </div>
+        <div class="inline-spacer"></div>
+        <button class="btn btn-outline" id="btnExample">Пример</button>
+        <button class="btn btn-outline" id="btnClear">Очистить</button>
+        <button class="btn btn-primary" id="btnBuild">Построить</button>
+      </section>
 
-            
- <h4>5.2. Настройка SSH-ключа для доступа к GitHub</h4>
-            <div class="screenshot">
-                <img src="screenshots/5.1.png" alt="mkdir .ssh">
-                <p>Создание каталога <code>~/.ssh</code> и установка прав <code>700</code> для безопасного хранения ключей.</p>
-            </div>
-            <div class="screenshot">
-                <img src="screenshots/5.2.png" alt="ssh-keygen">
-                <p>Генерация пары ключей ED25519 с комментарием <code>abbasovaisha@icloud.com</code>. Ключи сохранены в <code>/home/u82462/.ssh/id_ed25519</code> (приватный) и <code>.pub</code> (публичный).</p>
-            </div>
-            <div class="screenshot">
-                <img src="screenshots/5.3.png" alt="cat public key">
-                <p>Просмотр содержимого публичного ключа. Этот ключ необходимо добавить в настройках GitHub (Settings → SSH and GPG keys).</p>
-            </div>
+      <section class="panel" id="inputCard" hidden>
+        <div class="panel-head">
+          <span class="panel-title">Целевая функция</span>
+          <span class="panel-hint">F → max</span>
+        </div>
+        <div class="input-row" id="objRow"></div>
 
-            
-            <h4>5.3. Клонирование репозитория SSH</h4>
-            <div class="screenshot">
-                 <img src="screenshots/ARTEM.png" alt="git clone SSH">
-                <p>На сервере выполняется клонирование репозитория <code>https://github.com/abbasovaaisha/web2.1.git</code>. Репозиторий содержит файлы лабораторной работы.</p>
-            </div>
+        <div class="panel-head panel-head-gap">
+          <span class="panel-title">Ограничения</span>
+          <span class="panel-hint">A·x  ⟨≤, ≥, =⟩  b</span>
+        </div>
+        <div id="consRows"></div>
 
-            <h4>5.4. Размещение файлов в каталоге www</h4>
-            <div class="screenshot">
-                <img src="screenshots/2.png" alt="mkdir and cp">
-                <p>Создаётся целевой каталог <code>~/www/hw1</code>, затем все файлы из клонированного репозитория копируются в него. Проверка командой <code>ls</code> показывает наличие <code>index.html</code>, <code>screenshots</code> и <code>style.css</code>.</p>
-            </div>
+        <div class="btn-row-solve">
+          <button class="btn btn-primary btn-wide" id="btnSolve">Решить задачу</button>
+          <button class="btn btn-outline btn-wide" id="btnSolveFull">Полное решение (все итерации)</button>
+        </div>
+      </section>
 
-           
+      <div id="output">
+        <div class="empty">
+          <div class="empty-mark"></div>
+          <p>Задайте параметры и нажмите <b>Построить</b></p>
+        </div>
+      </div>
 
-          
-
-          
-            <h3>6. Копирование файлов через SFTP</h3>
-            <div class="screenshot">
-                <img src="screenshots/3.png" alt="FileZilla подключение">
-                <p>Настройка подключения в FileZilla: хост <code>kubsu-dev.ru</code>, порт <strong>58528</strong>, протокол SFTP, пользователь u82462.</p>
-            </div>
-            <div class="screenshot">
-                <img src="screenshots/4.png" alt="FileZilla успешная передача">
-                <p>После подключения отображается список файлов на сервере (в правой панели) и на локальной машине (в левой панели). Статус показывает успешное соединение и получение списка каталогов. Файлы лабораторной работы (папка <code>web2.1</code> и <code>www</code>) видны на сервере. Для завершения задания необходимо скачать папку <code>hw1</code> или <code>web2.1</code> на локальный компьютер. На скриншоте передача ещё не начата, но соединение установлено.</p>
-   <img src="screenshots/5.png" alt="FileZilla успешная передача">
-   <p> после скачивания файлов на локальный компьютер будет добавлен дополнительный скриншот с подтверждением успешной передачи.</p>
-  <h4>6.1 Обновление репозитория на сервере</h4>
-            <div class="screenshot">
-                <img src="screenshots/5.5.png" alt="git pull">
-                <p>После добавления новых скриншотов в локальный репозиторий и пуша на GitHub, на сервере выполняется <code>git pull</code> для получения обновлений. Видно, что добавились файлы <code>1.png</code>, <code>2.png</code>, <code>3.png</code>, <code>4.png</code>, <code>5.1.png</code>, <code>5.2.png</code>, <code>5.3.png</code>, <code>5.png</code>, <code>ARTEM.png</code>, <code>PPP.png</code>. Затем изменения копируются в <code>~/www/hw1</code> командой <code>cp</code>.</p>
-            </div>
-      
-</div>
-            
-        </section>
     </div>
+
+    <!-- ============================================================
+         ВКЛАДКА 2: ТЕОРИЯ
+         ============================================================ -->
+    <div class="tab-content tab-hidden" id="tab-theory">
+      <article class="theory">
+
+        <h2 class="theory-h2">1. Постановка задачи линейного программирования</h2>
+        <p>Задача линейного программирования (ЛП) -- это задача оптимизации линейной целевой функции при линейных ограничениях.</p>
+
+        <div class="theory-box">
+          <div class="theory-box-title">Каноническая форма</div>
+          <p>Найти максимум функции</p>
+          <p class="formula">F = c₁x₁ + c₂x₂ + … + cₙxₙ → max</p>
+          <p>при ограничениях</p>
+          <p class="formula">
+            a₁₁x₁ + a₁₂x₂ + … + a₁ₙxₙ = b₁<br>
+            a₂₁x₁ + a₂₂x₂ + … + a₂ₙxₙ = b₂<br>
+            …<br>
+            aₘ₁x₁ + aₘ₂x₂ + … + aₘₙxₙ = bₘ
+          </p>
+          <p>и условиях неотрицательности</p>
+          <p class="formula">xⱼ ≥ 0,  j = 1, 2, …, n</p>
+        </div>
+
+        <p><b>Определения:</b></p>
+        <ul class="theory-list">
+          <li><b>Допустимое решение</b> -- вектор X, удовлетворяющий всем ограничениям.</li>
+          <li><b>Оптимальное решение</b> -- допустимое решение, при котором целевая функция достигает максимума (минимума).</li>
+          <li><b>Опорное решение</b> -- допустимое решение, у которого векторы Aₖ, соответствующие xₖ > 0, линейно независимы.</li>
+          <li><b>Базис опорного решения</b> -- совокупность m линейно независимых векторов, соответствующих положительным компонентам.</li>
+        </ul>
+
+        <h2 class="theory-h2">2. Идея симплекс-метода</h2>
+        <p>Симплекс-метод (метод последовательного улучшения плана) заключается в переходе от одного опорного решения к другому в направлении возрастания целевой функции.</p>
+        <p><b>Алгоритм:</b></p>
+        <ol class="theory-list">
+          <li>Записать задачу в канонической форме.</li>
+          <li>Найти начальное опорное решение (через искусственный базис).</li>
+          <li>Вычислить оценки Δⱼ = Σ cᵢ·xᵢⱼ − cⱼ.</li>
+          <li>Если все Δⱼ ≥ 0 -- решение оптимально, конец.</li>
+          <li>Иначе выбрать разрешающий столбец s с минимальной отрицательной оценкой.</li>
+          <li>Выбрать разрешающую строку r по min(bᵢ / aᵢₛ) при aᵢₛ > 0.</li>
+          <li>Пересчитать таблицу по Жордану-Гауссу.</li>
+          <li>Перейти к шагу 3.</li>
+        </ol>
+
+        <h2 class="theory-h2">3. Метод искусственного базиса (M-метод)</h2>
+        <p>Если в задаче нет очевидного единичного базиса, применяют <b>M-метод</b>: вводят искусственные переменные yₜ с коэффициентом −M в целевой функции.</p>
+
+        <div class="theory-box">
+          <div class="theory-box-title">Вспомогательная задача</div>
+          <p class="formula">F = Σ cⱼxⱼ − M·Σ yₜ → max</p>
+          <p class="formula">Σ aᵢⱼxⱼ + yᵢ = bᵢ,  bᵢ ≥ 0</p>
+          <p class="formula">xⱼ ≥ 0,  yᵢ ≥ 0</p>
+        </div>
+
+        <ul class="theory-list">
+          <li>Искусственные переменные образуют начальный единичный базис.</li>
+          <li>Коэффициент −M «штрафует» использование искусственных переменных.</li>
+          <li>Если все yᵢ = 0 -- задача имеет допустимое решение.</li>
+          <li>Если хотя бы одно yᵢ > 0 -- задача не имеет допустимых решений.</li>
+        </ul>
+
+        <h2 class="theory-h2">4. Символическое представление M</h2>
+        <p>Оценки Δⱼ имеют вид <span class="formula-inline">Δⱼ = Δⱼ' + M·Δⱼ''</span>.</p>
+        <ul class="theory-list">
+          <li>Если Δⱼ'' ≠ 0 -- знак определяется знаком Δⱼ''.</li>
+          <li>Если Δⱼ'' = 0 -- знак определяется знаком Δⱼ'.</li>
+        </ul>
+        <p>Реализовано через класс <code>MValue</code> с полями <code>a</code> и <code>b</code>.</p>
+
+        <h2 class="theory-h2">5. Критерии и признаки</h2>
+
+        <div class="theory-box">
+          <div class="theory-box-title">Критерий оптимальности</div>
+          <p>Опорное решение оптимально, когда все Δⱼ ≥ 0.</p>
+        </div>
+        <div class="theory-box">
+          <div class="theory-box-title">Признак неограниченности</div>
+          <p>Если есть Δₛ &lt; 0, для которой все xₖₛ ≤ 0 -- функция не ограничена.</p>
+        </div>
+        <div class="theory-box">
+          <div class="theory-box-title">Признак неразрешимости</div>
+          <p>Если в псевдоплане есть xₖ₀ &lt; 0 и все xₖⱼ ≥ 0 -- нет допустимых решений.</p>
+        </div>
+
+        <h2 class="theory-h2">6. Двойственность</h2>
+
+        <div class="theory-box">
+          <div class="theory-box-title">Прямая и двойственная задачи</div>
+          <div class="duality-grid">
+            <div class="duality-col">
+              <div class="duality-head">Прямая</div>
+              <p class="formula">F = Σ cⱼxⱼ → max</p>
+              <p class="formula">Σ aᵢⱼxⱼ ≤ bᵢ</p>
+              <p class="formula">xⱼ ≥ 0</p>
+            </div>
+            <div class="duality-col">
+              <div class="duality-head">Двойственная</div>
+              <p class="formula">Z = Σ bᵢyᵢ → min</p>
+              <p class="formula">Σ aᵢⱼyᵢ ≥ cⱼ</p>
+              <p class="formula">yᵢ ≥ 0</p>
+            </div>
+          </div>
+        </div>
+
+        <p><b>Первая теорема.</b> Если одна из пары разрешима -- разрешима и другая, причём Fmax = Zmin.</p>
+        <p><b>Вторая теорема.</b> X* и Y* оптимальны тогда и только тогда, когда:</p>
+        <p class="formula">yᵢ*·(Σ aᵢⱼxⱼ* − bᵢ) = 0,  xⱼ*·(Σ aᵢⱼyᵢ* − cⱼ) = 0</p>
+        <p><b>Третья теорема (об оценках).</b> ∂Fmax / ∂bᵢ = yᵢ</p>
+
+        <h2 class="theory-h2">7. Экономический смысл оценок</h2>
+        <ul class="theory-list">
+          <li><b>Дефицитность.</b> yᵢ > 0 -- ресурс дефицитный; yᵢ = 0 -- нет.</li>
+          <li><b>Влияние на целевую функцию.</b> yᵢ -- прирост Fmax при увеличении bᵢ на 1.</li>
+          <li><b>Взаимозаменяемость.</b> yᵢ/yⱼ -- сколько единиц j-го ресурса заменяет единица i-го.</li>
+          <li><b>Эффективность технологий.</b> Δⱼ ≤ 0 -- продукт выгоден.</li>
+        </ul>
+
+        <h2 class="theory-h2">8. Обозначения в таблице</h2>
+        <ul class="theory-list">
+          <li><b>Базис</b> -- базисные переменные.</li>
+          <li><b>C баз</b> -- коэффициенты при базисных переменных.</li>
+          <li><b>A₀</b> -- правая часть ограничений.</li>
+          <li><b>Aⱼ</b> -- столбцы системы.</li>
+          <li><b>Δⱼ</b> -- оценки Δⱼ = Σ cᵢ·xᵢⱼ − cⱼ.</li>
+          <li><b>M-переменные</b> -- искусственные переменные с коэффициентом −M.</li>
+        </ul>
+
+      </article>
+    </div>
+
+  </div>
+
+<script>
+"use strict";
+
+class MValue {
+  constructor(a = 0, b = 0) { this.a = +a; this.b = +b; }
+  add(o) { return new MValue(this.a + o.a, this.b + o.b); }
+  sub(o) { return new MValue(this.a - o.a, this.b - o.b); }
+  mul(s) { return new MValue(this.a * s, this.b * s); }
+  isNeg() { return this.b < -1e-9 || (Math.abs(this.b) < 1e-9 && this.a < -1e-9); }
+  isZero() { return Math.abs(this.a) < 1e-9 && Math.abs(this.b) < 1e-9; }
+  cmp(o) {
+    if (Math.abs(this.b - o.b) > 1e-9) return this.b - o.b;
+    return this.a - o.a;
+  }
+  hasM() { return Math.abs(this.b) > 1e-9; }
+  toString() {
+    if (this.isZero()) return "0";
+    const a = Math.abs(this.a) < 1e-9 ? 0 : +this.a.toFixed(4);
+    const b = Math.abs(this.b) < 1e-9 ? 0 : +this.b.toFixed(4);
+    if (b === 0) return MValue.fmt(a);
+    const mPart = (b === 1) ? "M" : (b === -1 ? "−M" : MValue.fmt(b) + "M");
+    if (a === 0) return mPart;
+    return MValue.fmt(a) + (b > 0 ? " + " : " − ") + (Math.abs(b) === 1 ? "M" : MValue.fmt(Math.abs(b)) + "M");
+  }
+  static fmt(x) {
+    if (Math.abs(x) < 1e-9) return "0";
+    return (+x.toFixed(4)).toString();
+  }
+}
+
+document.querySelectorAll(".tab").forEach(tab => {
+  tab.addEventListener("click", () => {
+    const target = tab.dataset.tab;
+    document.querySelectorAll(".tab").forEach(t => t.classList.remove("tab-active"));
+    document.querySelectorAll(".tab-content").forEach(c => c.classList.add("tab-hidden"));
+    tab.classList.add("tab-active");
+    document.getElementById("tab-" + target).classList.remove("tab-hidden");
+  });
+});
+
+function buildInput() {
+  const n = clampInt(+document.getElementById("numVars").value, 1, 15);
+  const m = clampInt(+document.getElementById("numCons").value, 1, 15);
+  document.getElementById("numVars").value = n;
+  document.getElementById("numCons").value = m;
+
+  let obj = `<span class="fx">F =</span>`;
+  for (let j = 0; j < n; j++) {
+    if (j > 0) obj += `<span class="plus">+</span>`;
+    obj += `<input type="number" step="any" class="obj cell-input" data-j="${j}" value="0">`;
+    obj += `<span class="var">x<sub>${j + 1}</sub></span>`;
+  }
+  document.getElementById("objRow").innerHTML = obj;
+
+  let cons = "";
+  for (let i = 0; i < m; i++) {
+    cons += `<div class="input-row">`;
+    cons += `<span class="rownum">${i + 1}</span>`;
+    for (let j = 0; j < n; j++) {
+      if (j > 0) cons += `<span class="plus">+</span>`;
+      cons += `<input type="number" step="any" class="con cell-input" data-i="${i}" data-j="${j}" value="0">`;
+      cons += `<span class="var">x<sub>${j + 1}</sub></span>`;
+    }
+    cons += `<select class="sign cell-select" data-i="${i}">
+      <option value="&lt;=">≤</option>
+      <option value="&gt;=">≥</option>
+      <option value="=">=</option>
+    </select>`;
+    cons += `<input type="number" step="any" class="rhs cell-input" data-i="${i}" value="0">`;
+    cons += `</div>`;
+  }
+  document.getElementById("consRows").innerHTML = cons;
+
+  document.getElementById("inputCard").hidden = false;
+  document.getElementById("output").innerHTML =
+    `<div class="empty"><div class="empty-mark"></div><p>Нажмите <b>Решить задачу</b></p></div>`;
+}
+
+function loadExample() {
+  document.getElementById("numVars").value = 3;
+  document.getElementById("numCons").value = 3;
+  buildInput();
+  [2, 3, 4].forEach((v, i) => document.querySelector(`.obj[data-j="${i}"]`).value = v);
+  const cons = [[1, 1, 2], [2, 1, 1], [1, 2, 3]];
+  const signs = ["<=", "<=", ">="];
+  const rhs = [8, 6, 4];
+  for (let i = 0; i < 3; i++) {
+    for (let j = 0; j < 3; j++) document.querySelector(`.con[data-i="${i}"][data-j="${j}"]`).value = cons[i][j];
+    document.querySelector(`.sign[data-i="${i}"]`).value = signs[i];
+    document.querySelector(`.rhs[data-i="${i}"]`).value = rhs[i];
+  }
+}
+
+function clearAll() {
+  document.querySelectorAll(".obj, .con, .rhs").forEach(inp => inp.value = 0);
+}
+
+function readData() {
+  const n = +document.getElementById("numVars").value;
+  const m = +document.getElementById("numCons").value;
+  const c = [];
+  document.querySelectorAll(".obj").forEach(inp => c.push(+inp.value || 0));
+  const A = [], signs = [], b = [];
+  for (let i = 0; i < m; i++) {
+    const row = [];
+    for (let j = 0; j < n; j++) row.push(+document.querySelector(`.con[data-i="${i}"][data-j="${j}"]`).value || 0);
+    A.push(row);
+    signs.push(document.querySelector(`.sign[data-i="${i}"]`).value);
+    b.push(+document.querySelector(`.rhs[data-i="${i}"]`).value || 0);
+  }
+  return { n, m, c, A, signs, b };
+}
+
+function buildCanonical(data) {
+  const { n, m, c, A, signs, b } = data;
+  let A2 = A.map(r => r.slice());
+  let b2 = b.slice();
+  let c2 = c.map(v => new MValue(v, 0));
+  const s2 = signs.slice();
+  const basis = [], artif = [];
+
+  for (let i = 0; i < m; i++) {
+    if (b2[i] < 0) {
+      for (let j = 0; j < A2[i].length; j++) A2[i][j] = -A2[i][j];
+      b2[i] = -b2[i];
+      if (s2[i] === "<=") s2[i] = ">=";
+      else if (s2[i] === ">=") s2[i] = "<=";
+    }
+    const curN = A2[i].length;
+    if (s2[i] === "<=") {
+      for (let k = 0; k < m; k++) A2[k].push(k === i ? 1 : 0);
+      c2.push(new MValue(0, 0));
+      basis.push(curN);
+    } else if (s2[i] === ">=") {
+      for (let k = 0; k < m; k++) A2[k].push(k === i ? -1 : 0);
+      c2.push(new MValue(0, 0));
+      for (let k = 0; k < m; k++) A2[k].push(k === i ? 1 : 0);
+      c2.push(new MValue(0, -1));
+      basis.push(curN + 1);
+      artif.push(curN + 1);
+    } else {
+      for (let k = 0; k < m; k++) A2[k].push(k === i ? 1 : 0);
+      c2.push(new MValue(0, -1));
+      basis.push(curN);
+      artif.push(curN);
+    }
+  }
+  return { A: A2, b: b2, c: c2, basis, artif };
+}
+
+function simplexSolve(data, opType) {
+  const canon = buildCanonical(data);
+  let { A, b, c, basis: basisIdx, artif } = canon;
+  const nOrig = data.n;
+  const m = A.length;
+  const N = c.length;
+  if (opType === "min") c = c.map(v => v.mul(-1));
+
+  const iters = [];
+  const MAX_ITER = 300;
+  let status = "max_iter";
+
+  for (let iter = 0; iter <= MAX_ITER; iter++) {
+    const delta = [];
+    for (let j = 0; j < N; j++) {
+      let s = new MValue(0, 0);
+      for (let i = 0; i < m; i++) s = s.add(c[basisIdx[i]].mul(A[i][j]));
+      delta.push(s.sub(c[j]));
+    }
+    let F = new MValue(0, 0);
+    for (let i = 0; i < m; i++) F = F.add(c[basisIdx[i]].mul(b[i]));
+
+    const cur = {
+      iter, A: A.map(r => r.slice()), b: b.slice(),
+      basis: basisIdx.slice(), delta: delta.map(d => new MValue(d.a, d.b)),
+      c: c.slice(), pivotRow: -1, pivotCol: -1,
+    };
+    iters.push(cur);
+
+    let infeasible = false;
+    for (let i = 0; i < m; i++) {
+      if (b[i] < -1e-9) {
+        let allNN = true;
+        for (let j = 0; j < N; j++) if (A[i][j] < -1e-9) { allNN = false; break; }
+        if (allNN) { infeasible = true; break; }
+      }
+    }
+    if (infeasible) { status = "infeasible"; break; }
+
+    let pivotCol = -1;
+    for (let j = 0; j < N; j++) {
+      if (delta[j].isNeg()) {
+        if (pivotCol === -1) pivotCol = j;
+        else if (delta[j].cmp(delta[pivotCol]) < -1e-9) pivotCol = j;
+      }
+    }
+    if (pivotCol === -1) { status = "optimal"; break; }
+
+    let pivotRow = -1, bestRatio = Infinity;
+    for (let i = 0; i < m; i++) {
+      if (A[i][pivotCol] > 1e-9) {
+        const r = b[i] / A[i][pivotCol];
+        if (r < bestRatio - 1e-9) { bestRatio = r; pivotRow = i; }
+        else if (Math.abs(r - bestRatio) < 1e-9 && pivotRow !== -1 && basisIdx[i] < basisIdx[pivotRow]) pivotRow = i;
+      }
+    }
+    if (pivotRow === -1) { status = "unbounded"; break; }
+
+    cur.pivotRow = pivotRow;
+    cur.pivotCol = pivotCol;
+
+    const pv = A[pivotRow][pivotCol];
+    for (let j = 0; j < N; j++) A[pivotRow][j] /= pv;
+    b[pivotRow] /= pv;
+    for (let i = 0; i < m; i++) {
+      if (i === pivotRow) continue;
+      const f = A[i][pivotCol];
+      if (Math.abs(f) < 1e-12) continue;
+      for (let j = 0; j < N; j++) A[i][j] -= f * A[pivotRow][j];
+      b[i] -= f * b[pivotRow];
+    }
+    basisIdx[pivotRow] = pivotCol;
+  }
+  return { status, iters, artif, nOrig, m, A, b, basisIdx, c };
+}
+
+function renderTable(it, artif) {
+  const { A, b, basis, delta, c, pivotRow, pivotCol } = it;
+  const N = c.length;
+
+  let html = `<div class="table-wrap"><table class="sx">`;
+  html += `<thead><tr><th>Базис</th><th>C</th><th>A₀</th>`;
+  for (let j = 0; j < N; j++) {
+    const isArt = artif.includes(j);
+    html += `<th class="${isArt ? 'th-art' : ''}">A<sub>${j + 1}</sub>${isArt ? '<span class="m-tag">M</span>' : ''}</th>`;
+  }
+  html += `</tr></thead><tbody>`;
+
+  for (let i = 0; i < A.length; i++) {
+    html += `<tr>`;
+    html += `<td class="basis-cell">x<sub>${basis[i] + 1}</sub></td>`;
+    const cb = c[basis[i]];
+    html += `<td class="${cb.hasM() ? 'm-cell' : 'zero-cell'}">${cb.toString()}</td>`;
+    html += `<td class="b-cell">${MValue.fmt(b[i])}</td>`;
+    for (let j = 0; j < N; j++) {
+      const v = A[i][j];
+      let cls = "";
+      if (i === pivotRow && j === pivotCol) cls = "pivot-cell";
+      else if (Math.abs(v) < 1e-9) cls = "zero-cell";
+      html += `<td class="${cls}">${MValue.fmt(v)}</td>`;
+    }
+    html += `</tr>`;
+  }
+
+  let F = new MValue(0, 0);
+  for (let i = 0; i < A.length; i++) F = F.add(c[basis[i]].mul(b[i]));
+  html += `<tr class="delta-row"><td colspan="2">Δ<sub>j</sub></td>`;
+  html += `<td>${F.toString()}</td>`;
+  for (let j = 0; j < N; j++) {
+    const d = delta[j];
+    const cls = d.isNeg() ? "neg-cell" : (d.hasM() ? "m-cell" : "zero-cell");
+    html += `<td class="${cls}">${d.toString()}</td>`;
+  }
+  html += `</tr></tbody></table></div>`;
+  return html;
+}
+
+function solve(full = false) {
+  const data = readData();
+  const opType = document.getElementById("opType").value;
+  const res = simplexSolve(data, opType);
+  const out = document.getElementById("output");
+
+  let itersToShow = res.iters;
+  if (!full && res.iters.length > 1) itersToShow = [res.iters[res.iters.length - 1]];
+
+  let html = `<section class="panel"><div class="panel-head">
+    <span class="panel-title">${full ? 'Все итерации' : 'Финальная таблица'}</span>
+    <span class="panel-hint">${res.iters.length} итераций всего</span>
+  </div>`;
+
+  itersToShow.forEach((it) => {
+    const k = it.iter;
+    const isFinal = (k === res.iters.length - 1) && res.status === "optimal";
+    html += `<div class="iter ${isFinal ? 'iter-final' : ''}">`;
+    html += `<div class="iter-head">`;
+    html += `<span class="iter-num">${k}</span>`;
+    html += `<span class="iter-label">${
+      isFinal ? 'финальная итерация' : (k === 0 ? 'начальная таблица' : 'итерация ' + k)
+    }</span>`;
+    if (it.pivotRow >= 0) html += `<span class="iter-pivot">ведущий: (${it.pivotRow + 1}, ${it.pivotCol + 1})</span>`;
+    html += `</div>`;
+    html += renderTable(it, res.artif);
+    html += `</div>`;
+  });
+  html += `</section>`;
+
+  if (res.status === "optimal") {
+    const n = data.n;
+    const x = new Array(n).fill(0);
+    for (let i = 0; i < res.basisIdx.length; i++) if (res.basisIdx[i] < n) x[res.basisIdx[i]] = res.b[i];
+    let F = 0;
+    for (let j = 0; j < n; j++) F += data.c[j] * x[j];
+
+    html += `<div class="result result-ok">`;
+    html += `<div class="result-head">Оптимум найден</div>`;
+    html += `<div class="result-grid">`;
+    for (let j = 0; j < n; j++) {
+      html += `<div class="result-item"><span class="k">x<sub>${j + 1}</sub></span><span class="v">${MValue.fmt(x[j])}</span></div>`;
+    }
+    html += `<div class="result-item result-item-f"><span class="k">F<sub>${opType}</sub></span><span class="v">${MValue.fmt(F)}</span></div>`;
+    html += `</div></div>`;
+  } else if (res.status === "unbounded") {
+    html += `<div class="result result-warn"><div class="result-head">Целевая функция не ограничена</div><p>Задача не имеет конечного оптимума.</p></div>`;
+  } else if (res.status === "infeasible") {
+    html += `<div class="result result-err"><div class="result-head">Нет допустимых решений</div><p>Система ограничений несовместна.</p></div>`;
+  } else {
+    html += `<div class="result result-warn"><div class="result-head">Превышено число итераций</div><p>Возможно зацикливание.</p></div>`;
+  }
+
+  out.innerHTML = html;
+  out.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function clampInt(v, min, max) { return Math.max(min, Math.min(max, v | 0)); }
+
+document.getElementById("btnBuild").addEventListener("click", buildInput);
+document.getElementById("btnExample").addEventListener("click", loadExample);
+document.getElementById("btnClear").addEventListener("click", clearAll);
+document.getElementById("btnSolve").addEventListener("click", () => solve(false));
+document.getElementById("btnSolveFull").addEventListener("click", () => solve(true));
+buildInput();
+</script>
 </body>
 </html>
-
